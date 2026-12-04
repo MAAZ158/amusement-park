@@ -1,0 +1,9 @@
+Info: Saved as "polarbear.blend"
+
+FBX export starting... 'G:\\roblox games\\amusement park\\zoo_animals\\export\\polarbear.fbx'
+(bpy.data.armatures['PolarBear_Armature'], 'POSE')
+export finished in 0.0874 sec.
+BUILT PolarBear tris 7112 bones 16 fbx G:\roblox games\amusement park\zoo_animals\export\polarbear.fbx
+Blender 5.3.0 (hash 02f0899d78e3 built 2026-11-10 01:33:43)
+
+Blender quit

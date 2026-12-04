@@ -1,0 +1,18 @@
+{
+  "_note": "v2 (performance-optimised) uploaded 2026-12-04 under user 7114409891. model=Model asset id (InsertService:LoadAsset), image=Image id for MeshPart.TextureID. Sources: zoo_animals/blend/*.blend, scripts in zoo_animals/scripts. Earlier v1 uploads are superseded.",
+  "Tiger":          {"model": 139358150892283, "image": 93643711578091},
+  "Elephant":       {"model": 92682124935128,  "image": 113549757901943},
+  "Giraffe":        {"model": 79971830017533,  "image": 71565109306396},
+  "Zebra":          {"model": 77199627209889,  "image": 116803919460479},
+  "PolarBear":      {"model": 133169091829662, "image": 113349086825631},
+  "MonkeyCapuchin": {"model": 87771539957761,  "image": 133869575591333},
+  "MonkeyMandrill": {"model": 120918877685611, "image": 105768318220565},
+  "Flamingo":       {"model": 111385693854776, "image": 77226072406173},
+  "Penguin":        {"model": 93293805766293,  "image": 128972784061803},
+  "Walrus":         {"model": 102998064401831, "image": 130679512596044},
+  "Seal":           {"model": 94824938692226,  "image": 89754978793537},
+  "SeaLion":        {"model": 80760324991075,  "image": 95779402555211},
+  "Crocodile":      {"model": 82296011225184,  "image": 117531733185780},
+  "ParrotScarlet":  {"model": 137918779682331, "image": 108470326547373},
+  "ParrotBlueGold": {"model": 111789282954566, "image": 70852370890914}
+}

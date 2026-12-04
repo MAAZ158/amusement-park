@@ -1,0 +1,9 @@
+Info: Saved as "parrotscarlet.blend"
+
+FBX export starting... 'G:\\roblox games\\amusement park\\zoo_animals\\export\\parrotscarlet.fbx'
+(bpy.data.armatures['ParrotScarlet_Armature'], 'POSE')
+export finished in 0.0268 sec.
+BUILT ParrotScarlet tris 3464 bones 9 fbx G:\roblox games\amusement park\zoo_animals\export\parrotscarlet.fbx
+Blender 5.3.0 (hash 02f0899d78e3 built 2026-11-10 01:33:43)
+
+Blender quit

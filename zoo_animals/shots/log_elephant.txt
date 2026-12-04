@@ -1,0 +1,9 @@
+Info: Saved as "elephant.blend"
+
+FBX export starting... 'G:\\roblox games\\amusement park\\zoo_animals\\export\\elephant.fbx'
+(bpy.data.armatures['Elephant_Armature'], 'POSE')
+export finished in 0.0615 sec.
+BUILT Elephant tris 9712 bones 25 fbx G:\roblox games\amusement park\zoo_animals\export\elephant.fbx
+Blender 5.3.0 (hash 02f0899d78e3 built 2026-11-10 01:33:43)
+
+Blender quit

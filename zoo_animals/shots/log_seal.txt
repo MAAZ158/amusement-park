@@ -1,0 +1,9 @@
+Info: Saved as "seal.blend"
+
+FBX export starting... 'G:\\roblox games\\amusement park\\zoo_animals\\export\\seal.fbx'
+(bpy.data.armatures['Seal_Armature'], 'POSE')
+export finished in 0.0963 sec.
+BUILT Seal tris 4160 bones 12 fbx G:\roblox games\amusement park\zoo_animals\export\seal.fbx
+Blender 5.3.0 (hash 02f0899d78e3 built 2026-11-10 01:33:43)
+
+Blender quit

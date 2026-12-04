@@ -1,0 +1,9 @@
+Info: Saved as "sealion.blend"
+
+FBX export starting... 'G:\\roblox games\\amusement park\\zoo_animals\\export\\sealion.fbx'
+(bpy.data.armatures['SeaLion_Armature'], 'POSE')
+export finished in 0.0663 sec.
+BUILT SeaLion tris 4792 bones 13 fbx G:\roblox games\amusement park\zoo_animals\export\sealion.fbx
+Blender 5.3.0 (hash 02f0899d78e3 built 2026-11-10 01:33:43)
+
+Blender quit

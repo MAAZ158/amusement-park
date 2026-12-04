@@ -1,0 +1,9 @@
+Info: Saved as "giraffe.blend"
+
+FBX export starting... 'G:\\roblox games\\amusement park\\zoo_animals\\export\\giraffe.fbx'
+(bpy.data.armatures['Giraffe_Armature'], 'POSE')
+export finished in 0.0523 sec.
+BUILT Giraffe tris 7496 bones 21 fbx G:\roblox games\amusement park\zoo_animals\export\giraffe.fbx
+Blender 5.3.0 (hash 02f0899d78e3 built 2026-11-10 01:33:43)
+
+Blender quit
