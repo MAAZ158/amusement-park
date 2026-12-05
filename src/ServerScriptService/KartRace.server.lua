@@ -10,6 +10,10 @@ local ParkMoney = require(game.ServerStorage:WaitForChild("ParkMoney"))
 local Track = require(ReplicatedStorage:WaitForChild("KartTrack"))
 local Drive = require(ReplicatedStorage:WaitForChild("KartDrive"))
 
+-- coin rewards (real players who finish only; AI and unfinished racers earn nothing)
+local RACE_REWARD_PLACE = { 40, 25, 15 } -- 1st, 2nd, 3rd
+local RACE_REWARD_FINISH = 8 -- any other finisher
+
 local ROOT = workspace:WaitForChild("GoKarts")
 local LOBBY = ROOT:WaitForChild("Lobby")
 local MODELS = ReplicatedStorage:WaitForChild("KartModels")
@@ -977,6 +981,17 @@ function endRace()
 		})
 	end
 	results = out
+	-- coin rewards: real players who finished (endRace runs once per race, so each is paid once)
+	for i, r in list do
+		if r.player and r.player.Parent and r.finished then
+			local coins = RACE_REWARD_FINISH
+			if i <= #RACE_REWARD_PLACE then
+				coins = RACE_REWARD_PLACE[i]
+			end
+			ParkMoney.give(r.player, coins)
+			toast(r.player, ("+%d coins for finishing #%d!"):format(coins, i))
+		end
+	end
 	STATE:SetAttribute("Results", HttpService:JSONEncode(out))
 	STATE:SetAttribute("ResultsUntil", now() + RESULTS_TIME)
 	local winner = list[1]

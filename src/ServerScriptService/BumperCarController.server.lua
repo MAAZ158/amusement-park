@@ -270,6 +270,8 @@ local phase = "Open" -- Open | Countdown | Battle | Ended
 local roundEnds = 0
 local pairHit = {} -- [key] = time
 local velHistory = {} -- [info] = { {t, v}, ... }
+local WIN_REWARD, PLAY_REWARD = 20, 5 -- coins: battle winner / everyone else who was driving at the start
+local participants = {} -- [player] = true, filled when a battle starts
 
 local function setPhase(p, msg)
 	phase = p
@@ -604,8 +606,16 @@ function finishRound()
 	battle:SetAttribute("WinnerId", (battle:GetAttribute("WinnerId") or 0) + 1)
 	local wp = winner and driverPlayer(winner)
 	if wp then
-		ParkMoney.tell(wp, "🏆 You won the Bumper Battle!")
+		ParkMoney.tell(wp, "🏆 You won the Bumper Battle! +" .. WIN_REWARD .. " coins")
+		ParkMoney.give(wp, WIN_REWARD)
 	end
+	for p in participants do
+		if p ~= wp and p.Parent then
+			ParkMoney.give(p, PLAY_REWARD)
+			ParkMoney.tell(p, "+" .. PLAY_REWARD .. " coins for playing")
+		end
+	end
+	table.clear(participants)
 	task.wait(6)
 	resetRound()
 	setPhase("Open", "Get 2+ drivers in to start a Bumper Battle!")
@@ -613,8 +623,13 @@ end
 
 local function startRound()
 	local n = 0
+	table.clear(participants)
 	for _, info in cars do
 		if info.seat.Occupant then
+			local dp = driverPlayer(info)
+			if dp then
+				participants[dp] = true
+			end
 			info.model:SetAttribute("HP", MAX_HP)
 			info.out = nil
 			n += 1
