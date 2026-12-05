@@ -1,6 +1,8 @@
-# Progression Plan (draft, waiting for approval)
+# Progression Plan (approved with changes)
 
-Nothing in the repo or the live place has been changed except this file. This plan is based on reading `ServerStorage/ParkMoney.lua` and the scripts that call it.
+**Approved changes (2026-12-05):** Frost and Lime cost 120 and Royal 400. Persistence uses **ProfileStore via Wally**, with `PlayerData` kept as a thin wrapper. The login streak continues if the next claim is within 48 hours of the last claim.
+
+This plan is based on reading `ServerStorage/ParkMoney.lua` and the scripts that call it. Work is done in small steps, one commit per step (see section 11). **Implementation stops after step 1 (DataStore) so it can be tested before continuing.**
 
 ## 1. What exists today
 
@@ -23,44 +25,34 @@ Nothing in the repo or the live place has been changed except this file. This pl
 4. A 7-day login streak gives a daily reward.
 5. A kart skin shop sells Blaze, Frost, Lime and Royal, and the server decides what a player owns and can use.
 
-## 3. Persistence: DataStore with session locking
+## 3. Persistence: ProfileStore (via Wally) behind a thin `PlayerData` wrapper
 
-**New module `ServerStorage/PlayerData.lua`.** It is the only code that touches DataStore. Other scripts talk to `ParkMoney`, and `ParkMoney` talks to `PlayerData`.
+**Dependency.** `wally.toml` pins `ProfileStore = "lm-loleris/profilestore@1.0.3"` under `[server-dependencies]`. `wally install` writes `ServerPackages/`, which Rojo maps to `ServerScriptService.ServerPackages` (`ServerPackages/` is gitignored, as with any installed packages; `wally.lock` is committed). Wally is already pinned in `rokit.toml`. ProfileStore provides the parts we would otherwise hand-write: **session locking**, retries with backoff, autosave, release-on-leave and `BindToClose`.
 
-**Record (one key per player, `Player_<UserId>`):**
+**New module `ServerStorage/PlayerData.lua`** is the only code that touches ProfileStore. Everything else (`ParkMoney`, shop, streak) calls `PlayerData`:
+- `PlayerData.start()` creates the store (`PlayerData_v1`, or `PlayerData_Test` in Studio) and hooks `Players.PlayerAdded` / `PlayerRemoving`.
+- `PlayerData.get(player)` returns the loaded data table, or `nil` if not loaded yet. `PlayerData.waitFor(player)` yields until loaded or the player leaves.
+- `PlayerData.isPersistent(player)` is false when the player is on temporary data (see below).
+- `PlayerData.changed(player)` is a signal other systems can use to refresh attributes.
+- The wrapper keeps the store behind its own small API, so ProfileStore could be swapped without touching the rest of the game.
+
+**Record** (key `Player_<UserId>`):
 ```
 {
-  version = 1,
   coins = 0,
   ownedKarts = { Blaze = true },
   equippedKart = "Blaze",
-  streak = { day = 0, lastClaimUtcDay = 0 },
-  lock = { jobId = "...", placeId = ..., time = <os.time> },
-  stats = { races = 0, wins = 0 }
+  streak = { day = 0, lastClaim = 0 },   -- lastClaim is os.time() of the last claim
+  stats = { races = 0, wins = 0 },
 }
 ```
-- A `version` field plus a small `migrate()` step makes later changes safe.
-- A **template of defaults** is merged in on load, so new fields appear for old players.
+ProfileStore's `Reconcile()` fills in new fields for old players, so the template can grow safely.
 
-**Session locking (one server owns a player at a time):**
-- On join, call `UpdateAsync`. If `lock.jobId` is empty, expired (older than 5 minutes), or equals this server's `game.JobId`, claim it by writing our `jobId` and the current time. Otherwise another server still owns the player.
-- If another server owns it, **retry for up to about 20 seconds** with short waits (the old server is probably saving on leave). If it is still locked, **kick the player with a "please rejoin" message.** Never load the record without the lock.
-- While the player is in the game, a heartbeat save refreshes `lock.time` every 60 seconds, so a crashed server's lock expires.
-- On leave and on shutdown, one final `UpdateAsync` saves the data and **clears the lock** (only if the stored `jobId` is still ours).
-- The record is held in a server-side table `profiles[player]`. Reads and writes use that table, never the DataStore.
-
-**Retries:**
-- Every DataStore call goes through one `retry()` helper: pcall, then wait and retry on failure with exponential backoff (1s, 2s, 4s, 8s, up to 5 attempts), then log a warning. Throttling errors back off longer.
-- Autosave every 60 seconds, **staggered per player** so saves don't all fire together.
-- If the **load** fails after all retries, the player plays with **temporary data that is never saved**, and sees a "Progress not loaded, coins won't be saved" notice. This prevents wiping a good save with an empty one.
-
-**`BindToClose`:**
-- `game:BindToClose` saves every player in parallel (spawn per player, then wait until all finish or about 25 seconds pass), and clears each lock.
-- In Studio (`RunService:IsStudio()`), the same path runs, and the save is skipped unless Studio API access is enabled.
-
-**Studio note:** Output already shows `StudioAccessToApisNotAllowed ... ControlLayoutV1`. Studio API access is off, so for tests it must be enabled (Game Settings → Security). `PlayerData` uses a **test DataStore name in Studio** (for example `PlayerData_Test`) so test runs never touch live player data.
-
-**Why not ProfileService:** it solves the same problem, but pulling in a third-party module adds a dependency. If you prefer it, the plan stays the same, and `PlayerData` becomes a thin wrapper around it. Your call.
+**Behaviour:**
+- **Session lock:** `StartSessionAsync` with `Cancel` set so the player is kicked with a "please rejoin" message when the session cannot be started, and a profile held by another server is released by ProfileStore's own session-end handling (`OnSessionEnd` kicks the old copy).
+- **Load failure:** if the store is unreachable the player gets a **temporary table that is never saved** and a "Progress not loaded, coins won't be saved" notice. This prevents overwriting a good save with an empty one.
+- **Leave and shutdown:** `EndSession` on `PlayerRemoving`. ProfileStore handles `BindToClose` itself and saves every session.
+- **Studio:** ProfileStore falls back to a mock store when Studio API access is off, so it never fails in tests, and persistence testing needs API access on plus the Studio store name (`PlayerData_Test`), so live data is never touched.
 
 ## 4. Turning coins on with low prices
 
@@ -101,14 +93,12 @@ All rewards are **paid by the server from server-side results**. No remote carri
 
 ## 6. 7-day login streak
 
-- **Server-driven, UTC.** `day = floor(os.time() / 86400)`. On join (after load):
-  - If `lastClaimUtcDay == today`: already claimed, nothing to do.
-  - If `lastClaimUtcDay == today - 1`: streak continues, `day += 1`.
-  - Otherwise: the streak resets to day 1.
+- **Server-driven, UTC.** The record stores `lastClaim` (an `os.time()` value) and `day` (1 to 7).
+- **A claim is available once per UTC calendar day:** `floor(os.time() / 86400) > floor(lastClaim / 86400)`.
+- **The streak continues if the claim is within 48 hours of the last claim:** `os.time() - lastClaim <= 172800` gives `day += 1`. Otherwise it resets to day 1. (So claiming at 23:00 one day and at 00:30 the next is allowed and continues the streak. Claiming at 08:00 on Monday and 07:00 on Wednesday, 47 hours later, also continues it. 49 hours later resets it.)
 - Rewards: day 1: 10, day 2: 15, day 3: 20, day 4: 25, day 5: 30, day 6: 40, **day 7: 75 coins plus a bonus** (for example a discount token for a skin). After day 7 the streak loops to day 1.
-- **Claiming is a button**, not automatic, so players see it. A new RemoteEvent `ClaimDaily` is **validated on the server**: the player must have a loaded profile, today must not already be claimed, and the call is rate limited to one per 2 seconds. The reward comes from the server's own table, and the client sends nothing but the request.
-- The server tells the client the current streak state through attributes on the player (`StreakDay`, `CanClaimDaily`) so the UI never trusts its own clock.
-- Grace period: none in v1 (a missed day resets). We can add one skip-per-week later if you want.
+- **Claiming is a button**, not automatic. A new RemoteEvent `ClaimDaily` is **validated on the server**: the player must have a loaded profile, a claim must be available, and the call is rate limited to one per 2 seconds. The reward comes from the server's own table, and the client sends nothing but the request.
+- The server publishes the streak state through player attributes (`StreakDay`, `CanClaimDaily`) so the UI never trusts its own clock.
 
 ## 7. Kart skin shop (Blaze, Frost, Lime, Royal) with server-side validation
 
@@ -117,9 +107,9 @@ All rewards are **paid by the server from server-side results**. No remote carri
 | Skin | Price |
 |---|---|
 | Blaze | free (default, owned by everyone) |
-| Frost | 60 |
-| Lime | 60 |
-| Royal | 150 |
+| Frost | 120 |
+| Lime | 120 |
+| Royal | 400 |
 
 **Purchase flow (new `ShopRequest` remote, server-validated):**
 1. Check the player has a loaded profile.
@@ -139,7 +129,8 @@ All rewards are **paid by the server from server-side results**. No remote carri
 ## 8. Files that would change
 
 **New**
-- `src/ServerStorage/PlayerData.lua`: DataStore, session lock, retries, autosave, `BindToClose`.
+- `wally.toml` and `wally.lock` (ProfileStore dependency), and `default.project.json` gets a `ServerPackages` mapping.
+- `src/ServerStorage/PlayerData.lua`: thin wrapper over ProfileStore.
 - `src/ReplicatedStorage/KartCatalog.lua`: skin ids, names, prices.
 - `src/ServerScriptService/ProgressionServer.server.lua`: daily streak, `ClaimDaily` and `ShopRequest` remotes, player attributes.
 - `src/StarterPlayer/StarterPlayerScripts/ProgressionClient.client.lua`: daily reward button and shop UI helpers (or folded into `ParkHUD` and `KartClient`).
@@ -156,7 +147,7 @@ All rewards are **paid by the server from server-side results**. No remote carri
 - `ReplicatedStorage/CafeMenu.lua`: lower café prices.
 - `CLAUDE.md`: a short note on `PlayerData` and the "all coins go through `ParkMoney`" rule.
 
-**Rojo notes:** new `src/` files must be added while **Rojo is disconnected**, then reconnected, or Rojo creates duplicates in Studio. Studio-only contents are protected by the existing `init.meta.json` files.
+**Rojo notes:** new `src/` files must be added while **Rojo is disconnected**, then reconnected, or Rojo creates duplicates in Studio. Studio-only contents are protected by the existing `init.meta.json` files. The `ServerPackages` mapping also needs `$ignoreUnknownInstances`.
 
 ## 9. Studio test plan
 
@@ -168,13 +159,13 @@ Setup: enable Studio API access, use the Studio test DataStore name, and run **T
 3. Add a field to the template and join with an old record. The new field appears and old values are kept.
 
 **Session lock**
-4. Write a fake lock (other `jobId`, fresh time) into a test key with the command bar, then join. The player retries, then is kicked with the "rejoin" message, and the record is not overwritten.
-5. Same with a lock older than 5 minutes. The join succeeds and takes the lock.
-6. Leave normally. The lock is cleared in the stored record.
+4. With the same player in two servers (two Studio instances on the same test store), the second server's session ends the first and the first player is kicked. The record is not overwritten.
+5. Rejoin right after leaving. The load succeeds after ProfileStore releases the session.
+6. Leave normally. The session is released.
 
 **Retries and failures**
-7. Add a temporary debug flag that makes DataStore calls fail. Load fails, so the player gets temporary data, sees the notice, and their play is never saved over the real record.
-8. Save failures retry with backoff (check timing in Output), then succeed once the flag is off.
+7. Make the store unreachable (for example a bad store name through a temporary debug flag). The player gets temporary data, sees the notice, and `isPersistent` is false, and their play is never saved over the real record.
+8. Normal saves succeed again once the flag is off.
 9. Stop the server with players inside. `BindToClose` saves everyone, and the data is there on the next run.
 
 **Economy**
@@ -189,7 +180,7 @@ Setup: enable Studio API access, use the Studio test DataStore name, and run **T
 
 **Login streak**
 16. Claim on day 1. Reward is correct and the button disappears.
-17. Change the stored `lastClaimUtcDay` to yesterday (command bar). The next join continues the streak. Change it to 3 days ago. The streak resets to 1.
+17. Set the stored `lastClaim` to 30 hours ago. The next claim continues the streak. Set it to 47 hours ago: continues. Set it to 49 hours ago: resets to 1. Set it to 2 hours ago on the same UTC day: no claim available.
 18. Streak at 7 gives the day-7 reward, then loops.
 19. Fire `ClaimDaily` twice quickly, or with extra arguments. It pays once.
 
@@ -203,10 +194,14 @@ Setup: enable Studio API access, use the Studio test DataStore name, and run **T
 24. Test the shop, HUD coin panel and daily button in the Device Emulator (phone sizes): no overlap, touch targets large enough.
 25. Play for 5 minutes with 2 to 3 clients. Output shows no script errors and no DataStore warnings beyond the expected test ones.
 
-## 10. Risks and decisions for you
+## 10. Decisions
 
-- **Existing players:** nothing is saved today, so there is no old data to migrate. Everyone starts fresh at 100 coins the first time they join after launch.
-- **Prices** in sections 4, 5 and 7 are starting guesses. Tell me what to change.
-- **Custom DataStore module or ProfileService?** Default: custom (section 3).
-- **Streak reset with no grace day:** OK for v1?
-- **Rollout:** build and test with `FREE = true` first, then switch it off once the save system has run clean in tests.
+Decided: prices (Frost and Lime 120, Royal 400), ProfileStore via Wally, a 48-hour streak window. Still open and low-risk: the other starting prices and rewards in sections 4 and 5 are guesses and are easy to change. Rollout: build and test with `FREE = true` first, then switch it off once the save system has run clean in tests.
+
+## 11. Implementation steps (one commit each)
+
+1. **DataStore:** Wally + ProfileStore, `PlayerData` wrapper, `ParkMoney` balance backed by the profile (coins persist; `FREE` stays true, so the game still looks free). **Stop here for testing.**
+2. **Coins on:** route `CafeServer` and `FoodShop` through `ParkMoney`, new prices, `FREE = false`.
+3. **Rewards:** kart race and Bumper Battle payouts.
+4. **Login streak:** `ClaimDaily` remote, attributes, HUD button.
+5. **Kart skin shop:** `KartCatalog`, `ShopRequest`, ownership check in `KartRace`, picker UI.
