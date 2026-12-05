@@ -1,0 +1,7 @@
+{
+  "className": "ScreenGui",
+  "ignoreUnknownInstances": true,
+  "properties": {
+    "ResetOnSpawn": false
+  }
+}

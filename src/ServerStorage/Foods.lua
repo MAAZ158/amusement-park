@@ -116,6 +116,147 @@ Foods.Trash = {
 	end },
 }
 
+---------------------------------------------------------------- cafe menu
+local function cup(drink, foam, topping, straw, sleeve)
+	local p = {
+		{ Vector3.new(1.1, 1.0, 0.86), CFrame.new(0, 0.55, 0) * ROT_UP, Color3.fromRGB(250, 248, 240), Enum.PartType.Cylinder },
+		{ Vector3.new(0.42, 1.02, 0.9), CFrame.new(0, 0.55, 0) * ROT_UP, sleeve or Color3.fromRGB(240, 100, 90), Enum.PartType.Cylinder },
+		{ Vector3.new(0.1, 1.06, 1.06), CFrame.new(0, 1.12, 0) * ROT_UP, Color3.fromRGB(235, 235, 235), Enum.PartType.Cylinder },
+		{ Vector3.new(0.16, 0.84, 0.84), CFrame.new(0, 1.22, 0) * ROT_UP, drink, Enum.PartType.Cylinder, 3 },
+		{ Vector3.new(0.16, 0.84, 0.84), CFrame.new(0, 1.36, 0) * ROT_UP, drink:Lerp(foam, 0.5), Enum.PartType.Cylinder, 2 },
+		{ Vector3.new(0.2, 0.84, 0.84), CFrame.new(0, 1.52, 0) * ROT_UP, foam, Enum.PartType.Cylinder, 1 },
+	}
+	if topping then
+		table.insert(p, { Vector3.new(0.3, 0.3, 0.3), CFrame.new(0.1, 1.74, 0.05), topping, Enum.PartType.Ball, 1 })
+	end
+	if straw then
+		table.insert(p, { Vector3.new(0.09, 0.09, 2.0), CFrame.new(0.22, 1.45, 0) * CFrame.Angles(math.rad(-14), 0, 0) * CFrame.Angles(math.rad(90), 0, 0), straw })
+	end
+	return p
+end
+
+local function burger()
+	local bun = Color3.fromRGB(226, 160, 80)
+	local p = {
+		{ Vector3.new(0.34, 1.25, 1.25), CFrame.new(0, 0.17, 0) * ROT_UP, bun, Enum.PartType.Cylinder, 3 },
+		{ Vector3.new(0.3, 1.3, 1.3), CFrame.new(0, 0.46, 0) * ROT_UP, Color3.fromRGB(110, 60, 38), Enum.PartType.Cylinder, 3 },
+		{ Vector3.new(0.12, 1.5, 1.5), CFrame.new(0, 0.68, 0) * ROT_UP, Color3.fromRGB(100, 190, 70), Enum.PartType.Cylinder, 2, Enum.Material.Fabric },
+		{ Vector3.new(1.3, 0.08, 1.3), CFrame.new(0, 0.78, 0) * CFrame.Angles(0, math.rad(45), 0), Color3.fromRGB(255, 205, 40), nil, 2 },
+		{ Vector3.new(0.14, 1.1, 1.1), CFrame.new(0, 0.9, 0) * ROT_UP, Color3.fromRGB(225, 50, 40), Enum.PartType.Cylinder, 1 },
+		{ Vector3.new(1.35, 0.8, 1.35), CFrame.new(0, 1.18, 0), bun, Enum.PartType.Ball, 1 },
+	}
+	local rng = Random.new(3)
+	for i = 1, 6 do
+		table.insert(p, { Vector3.new(0.1, 0.06, 0.1), CFrame.new(rng:NextNumber(-0.4, 0.4), 1.5 - (i % 3) * 0.04, rng:NextNumber(-0.4, 0.4)), Color3.fromRGB(255, 245, 210), nil, 1 })
+	end
+	return p
+end
+
+local function pizza()
+	local cheese = Color3.fromRGB(255, 196, 70)
+	local pep = Color3.fromRGB(190, 40, 40)
+	return {
+		{ Vector3.new(2.4, 0.06, 2.4), CFrame.new(0, 0.05, 0) * ROT_UP, Color3.fromRGB(255, 255, 255), Enum.PartType.Cylinder },
+		{ Vector3.new(0.5, 0.14, 0.7), CFrame.new(0, 0.15, -0.8), cheese, nil, 1 },
+		{ Vector3.new(1.0, 0.14, 0.7), CFrame.new(0, 0.15, -0.15), cheese, nil, 2 },
+		{ Vector3.new(1.5, 0.14, 0.7), CFrame.new(0, 0.15, 0.55), cheese, nil, 3 },
+		{ Vector3.new(1.55, 0.2, 0.22), CFrame.new(0, 0.17, 0.98), Color3.fromRGB(215, 150, 80), Enum.PartType.Cylinder, 3, Enum.Material.Sand },
+		{ Vector3.new(0.05, 0.3, 0.3), CFrame.new(0, 0.24, -0.8) * ROT_UP, pep, Enum.PartType.Cylinder, 1 },
+		{ Vector3.new(0.05, 0.3, 0.3), CFrame.new(-0.22, 0.24, -0.1) * ROT_UP, pep, Enum.PartType.Cylinder, 2 },
+		{ Vector3.new(0.05, 0.3, 0.3), CFrame.new(0.28, 0.24, -0.15) * ROT_UP, pep, Enum.PartType.Cylinder, 2 },
+		{ Vector3.new(0.05, 0.3, 0.3), CFrame.new(-0.4, 0.24, 0.6) * ROT_UP, pep, Enum.PartType.Cylinder, 3 },
+		{ Vector3.new(0.05, 0.3, 0.3), CFrame.new(0.4, 0.24, 0.55) * ROT_UP, pep, Enum.PartType.Cylinder, 3 },
+		{ Vector3.new(0.05, 0.3, 0.3), CFrame.new(0, 0.24, 0.35) * ROT_UP, pep, Enum.PartType.Cylinder, 3 },
+	}
+end
+
+local function fries()
+	local gold = Color3.fromRGB(250, 200, 70)
+	local red = Color3.fromRGB(225, 40, 50)
+	local p = {
+		{ Vector3.new(1.0, 0.8, 0.5), CFrame.new(0, 0.4, 0), red },
+		{ Vector3.new(0.7, 0.35, 0.52), CFrame.new(0, 0.45, 0), Color3.fromRGB(255, 220, 60) },
+	}
+	local i = 0
+	for row = 1, 3 do
+		for k = 1, 3 do
+			i += 1
+			local x = (k - 2) * 0.28
+			local tilt = (k - 2) * 0.18
+			table.insert(p, { Vector3.new(0.14, 1.1, 0.14), CFrame.new(x, 1.05 + row * 0.08, (row - 2) * 0.14) * CFrame.Angles(0, 0, -tilt), gold, nil, row })
+		end
+	end
+	return p
+end
+
+local function donut()
+	local dough = Color3.fromRGB(222, 168, 108)
+	local pink = Color3.fromRGB(255, 130, 190)
+	local sprinkles = { Color3.fromRGB(255, 255, 80), Color3.fromRGB(90, 220, 255), Color3.fromRGB(120, 255, 130), Color3.new(1, 1, 1) }
+	local p = {}
+	local N = 10
+	for i = 1, N do
+		local a = (i - 1) / N * math.pi * 2
+		local bite = i <= 3 and 1 or (i <= 7 and 2 or 3)
+		local c = CFrame.new(math.cos(a) * 0.62, 0.95 + math.sin(a) * 0.62, 0)
+		table.insert(p, { Vector3.new(0.62, 0.62, 0.62), c, dough, Enum.PartType.Ball, bite })
+		table.insert(p, { Vector3.new(0.5, 0.5, 0.2), c * CFrame.new(0, 0, -0.26), pink, Enum.PartType.Ball, bite })
+		table.insert(p, { Vector3.new(0.07, 0.07, 0.07), c * CFrame.new(0.05, 0.05, -0.36), sprinkles[i % 4 + 1], nil, bite })
+	end
+	return p
+end
+
+local function cake()
+	local choc = Color3.fromRGB(92, 52, 34)
+	return {
+		{ Vector3.new(2.2, 0.06, 2.2), CFrame.new(0, 0.05, 0) * ROT_UP, Color3.new(1, 1, 1), Enum.PartType.Cylinder },
+		{ Vector3.new(1.5, 0.42, 1.25), CFrame.new(0, 0.3, 0), choc, nil, 3 },
+		{ Vector3.new(1.52, 0.14, 1.27), CFrame.new(0, 0.58, 0), Color3.fromRGB(255, 240, 230), nil, 2 },
+		{ Vector3.new(1.5, 0.36, 1.25), CFrame.new(0, 0.82, 0), choc, nil, 2 },
+		{ Vector3.new(1.55, 0.18, 1.3), CFrame.new(0, 1.09, 0), Color3.fromRGB(255, 150, 200), nil, 1 },
+		{ Vector3.new(0.3, 0.3, 0.3), CFrame.new(0.2, 1.33, 0), Color3.fromRGB(220, 20, 50), Enum.PartType.Ball, 1 },
+	}
+end
+
+local function cookie()
+	local tan = Color3.fromRGB(205, 150, 85)
+	local chip = Color3.fromRGB(75, 42, 28)
+	local p = {}
+	local spots = { { -0.45, 0.3 }, { 0.45, 0.3 }, { 0, -0.5 } }
+	for i, s in spots do
+		table.insert(p, { Vector3.new(0.22, 1.15, 1.15), CFrame.new(s[1], 0.6 + s[2], 0) * CFrame.Angles(0, 0, math.rad(90)) * CFrame.Angles(math.rad(90), 0, 0), tan, Enum.PartType.Cylinder, i })
+		for k = 1, 3 do
+			table.insert(p, { Vector3.new(0.18, 0.18, 0.1), CFrame.new(s[1] + (k - 2) * 0.28, 0.6 + s[2] + ((k * 7 + i) % 3 - 1) * 0.25, -0.13), chip, Enum.PartType.Ball, i })
+		end
+	end
+	return p
+end
+
+local CREAM = Color3.fromRGB(255, 245, 225)
+local MENU_NEW = {
+	Latte = { name = "Caramel Latte", price = 8, build = function() return cup(Color3.fromRGB(190, 130, 80), CREAM, nil, nil, Color3.fromRGB(240, 100, 90)) end, mouth = 1.5, trash = "Cup", eat = "Smooth and creamy!" },
+	Cappuccino = { name = "Cappuccino", price = 8, build = function() return cup(Color3.fromRGB(120, 76, 50), Color3.fromRGB(245, 235, 220), nil, nil, Color3.fromRGB(70, 150, 255)) end, mouth = 1.5, trash = "Cup", eat = "Perfect foam!" },
+	HotChoc = { name = "Hot Chocolate", price = 8, build = function() return cup(Color3.fromRGB(78, 44, 30), Color3.new(1, 1, 1), Color3.fromRGB(255, 190, 215), nil, Color3.fromRGB(180, 110, 255)) end, mouth = 1.7, trash = "Cup", eat = "So cosy!" },
+	IceTea = { name = "Peach Iced Tea", price = 7, build = function() return cup(Color3.fromRGB(255, 160, 80), Color3.fromRGB(255, 205, 140), nil, Color3.fromRGB(255, 80, 120), Color3.fromRGB(255, 190, 60)) end, mouth = 1.5, trash = "Cup", eat = "Refreshing!" },
+	Smoothie = { name = "Strawberry Smoothie", price = 9, build = function() return cup(Color3.fromRGB(255, 100, 150), Color3.fromRGB(255, 190, 210), Color3.fromRGB(220, 20, 50), Color3.fromRGB(90, 220, 255), Color3.fromRGB(90, 210, 130)) end, mouth = 1.6, trash = "Cup", eat = "Berry delicious!" },
+	Lemonade = { name = "Fizzy Lemonade", price = 7, build = function() return cup(Color3.fromRGB(255, 235, 90), Color3.fromRGB(255, 250, 190), nil, Color3.fromRGB(120, 255, 130), Color3.fromRGB(255, 220, 60)) end, mouth = 1.5, trash = "Cup", eat = "Zingy!" },
+	Burger = { name = "Mega Cheeseburger", price = 14, build = burger, mouth = 0.8, trash = "Wrapper", eat = "Juicy burger!" },
+	Pizza = { name = "Pepperoni Pizza", price = 12, build = pizza, mouth = 0.5, trash = "Wrapper", eat = "Cheesy goodness!" },
+	Fries = { name = "Crispy Fries", price = 8, build = fries, mouth = 1.1, trash = "Wrapper", eat = "Crispy and salty!" },
+	Donut = { name = "Rainbow Donut", price = 6, build = donut, mouth = 1.0, trash = "Napkin", eat = "Sprinkly sweetness!" },
+	Cake = { name = "Choco Cake Slice", price = 10, build = cake, mouth = 0.9, trash = "Napkin", eat = "Chocolatey heaven!" },
+	Cookie = { name = "Choc Chip Cookie", price = 5, build = cookie, mouth = 1.0, trash = "Napkin", eat = "Warm and gooey!" },
+}
+for k, v in MENU_NEW do
+	Foods.Menu[k] = v
+end
+Foods.Trash.Cup = { name = "Empty Paper Cup", build = function()
+	return {
+		{ Vector3.new(1.1, 1.0, 0.86), CFrame.new(0, 0.55, 0) * ROT_UP, Color3.fromRGB(250, 248, 240), Enum.PartType.Cylinder },
+		{ Vector3.new(0.42, 1.02, 0.9), CFrame.new(0, 0.55, 0) * ROT_UP, Color3.fromRGB(240, 100, 90), Enum.PartType.Cylinder },
+	}
+end }
+
 -- Holds the food upright in the right hand (with the standard tool-hold pose).
 local GRIP = CFrame.new()
 

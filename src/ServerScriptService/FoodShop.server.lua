@@ -222,6 +222,7 @@ local BIN_SPOTS = {
 	Vector3.new(-25, 0, 96), Vector3.new(25, 0, 96),
 	Vector3.new(-68, 0, 9), Vector3.new(72, 0, 12),
 	Vector3.new(-52, 0, -96),
+	Vector3.new(64, 0, -96), Vector3.new(64, 0, -50), Vector3.new(84, 0, -82), Vector3.new(84, 0, -64),
 }
 
 local binFolder = Instance.new("Folder")
