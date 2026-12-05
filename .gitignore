@@ -4,3 +4,5 @@ backups/
 *.rbxl
 *.mp3
 *.pdf
+__pycache__/
+*.pyc
