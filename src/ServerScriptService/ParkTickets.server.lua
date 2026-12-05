@@ -150,7 +150,7 @@ Players.PlayerAdded:Connect(function(player)
 		if player.Parent and ParkMoney.FREE then
 			ParkMoney.tell(player, "👋 Welcome to Thrilltopia! Everything in the park is FREE — have fun!")
 		elseif player.Parent then
-			ParkMoney.tell(player, "👋 Welcome! You have 200 coins. Buy a park ticket (50) at the booths to get in.")
+			ParkMoney.tell(player, ("👋 Welcome! You have %d coins. Buy a park ticket (%d) at the booths to get in."):format(ParkMoney.balance(player) or ParkMoney.START_COINS, ParkMoney.TICKET_PRICE))
 		end
 	end)
 end)

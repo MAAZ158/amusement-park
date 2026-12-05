@@ -179,20 +179,15 @@ local function setupStall(stall)
 		prompt.Triggered:Connect(function(player)
 			local character = player.Character
 			local hum = character and character:FindFirstChildOfClass("Humanoid")
-			local coins = coinsOf(player)
-			if not hum or hum.Health <= 0 or (not coins and not ParkMoney.FREE) then
+			if not hum or hum.Health <= 0 or (not coinsOf(player) and not ParkMoney.FREE) then
 				return
 			end
 			if #heldItems(player) >= MAX_HELD_FOOD then
 				tell(player, "🛑 Your hands are full! Eat something or use a trash can first.")
 				return
 			end
-			if not ParkMoney.FREE and coins.Value < food.price then
-				tell(player, ("💰 Not enough coins (need %d). Go on a ride to earn more!"):format(food.price))
-				return
-			end
-			if not ParkMoney.FREE then
-				coins.Value -= food.price
+			if not ParkMoney.spend(player, food.price, food.name) then
+				return -- spend() already told the player they are short of coins
 			end
 			local tool = Foods.makeFood(kind)
 			hookFood(tool, player)
@@ -323,10 +318,7 @@ local function makeBin(pos, index)
 		local name = choice.Name
 		choice:Destroy()
 		if wasTrash then
-			local coins = coinsOf(player)
-			if coins then
-				coins.Value += TRASH_REWARD
-			end
+			ParkMoney.give(player, TRASH_REWARD)
 			tell(player, ("♻️ Threw away the %s. Thanks for keeping the park clean!" .. (ParkMoney.FREE and "" or (" +%d coins"):format(TRASH_REWARD))):format(name))
 		else
 			tell(player, ("🗑️ Threw away the %s."):format(name))

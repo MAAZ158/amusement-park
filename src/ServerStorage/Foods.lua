@@ -94,13 +94,13 @@ local function stickOnly()
 end
 
 Foods.Menu = {
-	HotDog = { name = "Hot Dog", price = 5, build = hotDog, mouth = 0.3, trash = "Wrapper", eat = "Mmm, tasty hot dog!" },
-	CottonCandy = { name = "Cotton Candy", price = 5, build = cottonCandy, mouth = 1.6, trash = "CandyStick", eat = "So fluffy!" },
-	Lollipop = { name = "Lollipop", price = 5, build = lollipop, mouth = 1.55, trash = "CandyStick", eat = "Sweet!" },
-	Popcorn = { name = "Popcorn", price = 5, build = function()
+	HotDog = { name = "Hot Dog", price = 2, build = hotDog, mouth = 0.3, trash = "Wrapper", eat = "Mmm, tasty hot dog!" },
+	CottonCandy = { name = "Cotton Candy", price = 2, build = cottonCandy, mouth = 1.6, trash = "CandyStick", eat = "So fluffy!" },
+	Lollipop = { name = "Lollipop", price = 2, build = lollipop, mouth = 1.55, trash = "CandyStick", eat = "Sweet!" },
+	Popcorn = { name = "Popcorn", price = 2, build = function()
 		return popcornBox(true)
 	end, mouth = 1.0, trash = "PopcornBox", eat = "Crunchy!" },
-	IceCream = { name = "Ice Cream", price = 5, build = iceCream, mouth = 1.5, trash = "Napkin", eat = "Brain freeze!" },
+	IceCream = { name = "Ice Cream", price = 2, build = iceCream, mouth = 1.5, trash = "Napkin", eat = "Brain freeze!" },
 }
 
 Foods.Trash = {

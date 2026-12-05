@@ -287,10 +287,7 @@ local pending = {} -- [player] = count
 local function finishJob(job, refund)
 	pending[job.player] = math.max(0, (pending[job.player] or 1) - 1)
 	if refund and not ParkMoney.FREE then
-		local coins = ParkMoney.coins(job.player)
-		if coins then
-			coins.Value += Menu.Items[job.key].price
-		end
+		ParkMoney.give(job.player, Menu.Items[job.key].price)
 	end
 end
 
@@ -394,13 +391,7 @@ local function charge(player, item)
 	if ParkMoney.FREE then
 		return true
 	end
-	local coins = ParkMoney.coins(player)
-	if not coins or coins.Value < item.price then
-		tell(player, ("💰 Not enough coins (need %d)."):format(item.price))
-		return false
-	end
-	coins.Value -= item.price
-	return true
+	return ParkMoney.spend(player, item.price, item.name) -- tells the player when they are short
 end
 
 remote.OnServerEvent:Connect(function(player, action, data)

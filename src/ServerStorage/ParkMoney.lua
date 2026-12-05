@@ -7,15 +7,15 @@ local PlayerData = require(ServerStorage:WaitForChild("PlayerData"))
 
 local ParkMoney = {}
 
--- FREE MODE: everything (tickets, rides, food) is free and coins are hidden.
--- All the coin code below is kept; set FREE = false to bring coins back.
-ParkMoney.FREE = true
+-- FREE MODE switch: true makes everything (tickets, rides, food) free and hides coins.
+-- Coins are ON (false). Set FREE = true to make the whole park free again.
+ParkMoney.FREE = false
 ReplicatedStorage:SetAttribute("FreeMode", ParkMoney.FREE)
 
 ParkMoney.START_COINS = 100
-ParkMoney.TICKET_PRICE = 50
-ParkMoney.RIDE_PRICE = 10
-ParkMoney.FOOD_PRICE = 5
+ParkMoney.TICKET_PRICE = 10
+ParkMoney.RIDE_PRICE = 2
+ParkMoney.FOOD_PRICE = 2
 
 -- The saved balance lives in PlayerData (ProfileStore). The leaderstats "Coins" value is a
 -- server-written mirror: changing it also changes the saved balance (see mirror() below).
@@ -103,6 +103,10 @@ function ParkMoney.spend(player, price, whatFor)
 		return false
 	end
 	coins.Value -= price
+	local data = PlayerData.get(player)
+	if data then
+		data.coins = coins.Value -- saved balance follows immediately (the mirror's Changed event is deferred)
+	end
 	return true
 end
 
@@ -113,7 +117,11 @@ function ParkMoney.give(player, amount)
 	amount = math.floor(amount)
 	local coins = ParkMoney.coins(player)
 	if coins then
-		coins.Value += amount -- the mirror writes it to the saved balance
+		coins.Value += amount
+		local data = PlayerData.get(player)
+		if data then
+			data.coins = coins.Value
+		end
 		return
 	end
 	-- no leaderstats (free mode or still loading): still keep the reward in the saved balance
