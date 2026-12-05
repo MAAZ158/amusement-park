@@ -7,6 +7,7 @@ local HttpService = game:GetService("HttpService")
 local Debris = game:GetService("Debris")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ParkMoney = require(game.ServerStorage:WaitForChild("ParkMoney"))
+local PlayerData = require(game.ServerStorage:WaitForChild("PlayerData"))
 local Track = require(ReplicatedStorage:WaitForChild("KartTrack"))
 local Drive = require(ReplicatedStorage:WaitForChild("KartDrive"))
 
@@ -1143,8 +1144,9 @@ local function join(p)
 		taken[e.kart] = true
 	end
 	local kart = KART_IDS[1]
+	local data = PlayerData.get(p)
 	for _, id in KART_IDS do
-		if not taken[id] then
+		if not taken[id] and data and data.ownedKarts[id] then
 			kart = id
 			break
 		end
@@ -1172,8 +1174,10 @@ Request.OnServerEvent:Connect(function(p, action, arg)
 	elseif action == "leave" then
 		leave(p)
 	elseif action == "kart" then
-		if type(arg) == "string" and MODELS:FindFirstChild(arg) then
+		local data = PlayerData.get(p)
+		if type(arg) == "string" and MODELS:FindFirstChild(arg) and data and data.ownedKarts[arg] == true then
 			p:SetAttribute("KartChoice", arg)
+			data.equippedKart = arg
 			local e = lobbyEntry(p)
 			if e and phase == "Lobby" then
 				e.kart = arg

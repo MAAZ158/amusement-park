@@ -22,6 +22,7 @@ local TEMPLATE = {
 	equippedKart = "Blaze",
 	streak = { day = 0, lastClaim = 0 }, -- lastClaim = os.time() of the last daily claim
 	stats = { races = 0, wins = 0 },
+	discountTokens = 0, -- day-7 streak reward: each one halves the price of one kart skin
 }
 
 local PlayerData = {}
@@ -150,6 +151,20 @@ end
 
 function PlayerData.get(player)
 	return dataOf[player]
+end
+
+-- Saves now (after something the player paid for). Yields, so call it from task.spawn.
+-- Temporary data has no profile and is never saved.
+function PlayerData.save(player)
+	local profile = profiles[player]
+	if profile then
+		local ok, err = pcall(function()
+			profile:Save()
+		end)
+		if not ok then
+			warn("[PlayerData] save failed, autosave will retry: " .. tostring(err))
+		end
+	end
 end
 
 function PlayerData.isPersistent(player)

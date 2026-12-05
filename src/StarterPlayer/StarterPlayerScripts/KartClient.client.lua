@@ -72,6 +72,7 @@ end
 local gui = Instance.new("ScreenGui")
 gui.Name = "KartGui"
 gui.ResetOnSpawn = false
+gui.DisplayOrder = 5 -- above the coin HUD, which otherwise covers the kart picker on phones
 gui.IgnoreGuiInset = true
 gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
 gui.Parent = player:WaitForChild("PlayerGui")
@@ -229,6 +230,52 @@ end
 
 local pickIndex = kartIndex(player:GetAttribute("KartChoice") or KARTS[1].Name)
 local previewModel, previewCF, previewRadius
+
+-- ownership / shop (display only: the server decides every purchase)
+local Catalog = require(ReplicatedStorage:WaitForChild("KartCatalog"))
+local ShopRequest = ReplicatedStorage:WaitForChild("ShopRequest")
+local function owns(id)
+	local list = player:GetAttribute("OwnedKarts") or ",Blaze,"
+	return string.find(list, "," .. id .. ",", 1, true) ~= nil
+end
+local buyBtn = button(picker, "", UDim2.fromOffset(150, 40), UDim2.fromOffset(34, 98), Color3.fromRGB(230, 150, 20), function()
+	local m = KARTS[pickIndex]
+	if m and not owns(m.Name) then
+		ShopRequest:FireServer(m.Name)
+	end
+end)
+buyBtn.TextSize = 14
+buyBtn.ZIndex = 5
+buyBtn.Visible = false
+local function refreshBuy()
+	local m = KARTS[pickIndex]
+	local skin = m and Catalog.get(m.Name)
+	if not m or owns(m.Name) or not skin then
+		buyBtn.Visible = false
+		return
+	end
+	local token = (player:GetAttribute("DiscountTokens") or 0) > 0
+	local price = Catalog.priceFor(skin, token)
+	buyBtn.Text = ("🔒 BUY %d 💰%s"):format(price, token and " (-50%)" or "")
+	buyBtn.Visible = true
+end
+local wasOwned = {}
+for _, k in KARTS do
+	wasOwned[k.Name] = owns(k.Name)
+end
+player:GetAttributeChangedSignal("OwnedKarts"):Connect(function()
+	local m = KARTS[pickIndex]
+	local justBought = m and owns(m.Name) and not wasOwned[m.Name]
+	for _, k in KARTS do
+		wasOwned[k.Name] = owns(k.Name)
+	end
+	refreshBuy()
+	if justBought then
+		Request:FireServer("kart", m.Name) -- just bought the one on screen: equip it
+	end
+end)
+player:GetAttributeChangedSignal("DiscountTokens"):Connect(refreshBuy)
+
 local function showKart(i, send)
 	pickIndex = (i - 1) % #KARTS + 1
 	local m = KARTS[pickIndex]
@@ -254,7 +301,8 @@ local function showKart(i, send)
 	bar("SPEED", m:GetAttribute("MaxSpeed") or 80, 74, 90)
 	bar("ACCEL", m:GetAttribute("Accel") or 35, 24, 42)
 	bar("HANDLING", m:GetAttribute("Turn") or 2, 1.6, 2.35)
-	if send then
+	refreshBuy()
+	if send and owns(m.Name) then
 		Request:FireServer("kart", m.Name)
 	end
 end
@@ -575,7 +623,11 @@ joinBtn.Activated:Connect(function()
 	if myLobbyEntry() then
 		Request:FireServer("leave")
 	else
-		Request:FireServer("kart", KARTS[pickIndex].Name)
+		if owns(KARTS[pickIndex].Name) then
+			Request:FireServer("kart", KARTS[pickIndex].Name)
+		else
+			Request:FireServer("kart", player:GetAttribute("KartChoice") or "Blaze") -- can't race a locked kart
+		end
 		Request:FireServer("join")
 	end
 end)

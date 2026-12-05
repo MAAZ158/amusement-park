@@ -67,6 +67,12 @@ claimRemote.OnServerEvent:Connect(function(player)
 	data.streak.lastClaim = os.time()
 	ParkMoney.give(player, coins)
 	ParkMoney.tell(player, ("🎁 Day %d reward: +%d coins!"):format(day, coins))
+	if day == #REWARDS then
+		-- day-7 bonus: a discount token, used automatically on the next kart skin purchase
+		data.discountTokens += 1
+		player:SetAttribute("DiscountTokens", data.discountTokens)
+		ParkMoney.tell(player, "🎟️ Bonus: a 50% kart skin discount token!")
+	end
 	publish(player)
 end)
 
