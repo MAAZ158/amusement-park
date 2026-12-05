@@ -12,7 +12,7 @@ local ParkMoney = {}
 ParkMoney.FREE = true
 ReplicatedStorage:SetAttribute("FreeMode", ParkMoney.FREE)
 
-ParkMoney.START_COINS = 200
+ParkMoney.START_COINS = 100
 ParkMoney.TICKET_PRICE = 50
 ParkMoney.RIDE_PRICE = 10
 ParkMoney.FOOD_PRICE = 5
