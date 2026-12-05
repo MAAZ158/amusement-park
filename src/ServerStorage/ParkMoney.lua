@@ -1,5 +1,9 @@
 -- Coins, park tickets and ride fares, shared by the park's server scripts.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local ServerStorage = game:GetService("ServerStorage")
+local Players = game:GetService("Players")
+
+local PlayerData = require(ServerStorage:WaitForChild("PlayerData"))
 
 local ParkMoney = {}
 
@@ -13,6 +17,10 @@ ParkMoney.TICKET_PRICE = 50
 ParkMoney.RIDE_PRICE = 10
 ParkMoney.FOOD_PRICE = 5
 
+-- The saved balance lives in PlayerData (ProfileStore). The leaderstats "Coins" value is a
+-- server-written mirror: changing it also changes the saved balance (see mirror() below).
+PlayerData.start({ coins = ParkMoney.START_COINS })
+
 local notify = ReplicatedStorage:FindFirstChild("ParkNotify")
 if not notify then
 	notify = Instance.new("RemoteEvent")
@@ -25,20 +33,55 @@ function ParkMoney.tell(player, text)
 	notify:FireClient(player, text)
 end
 
-function ParkMoney.setup(player)
-	if ParkMoney.FREE then
-		return -- no coin counter on the leaderboard while everything is free
-	end
-	if player:FindFirstChild("leaderstats") then
-		return
-	end
+-- Keeps the saved balance in step with the leaderstats value.
+local function mirror(player, data)
 	local stats = Instance.new("Folder")
 	stats.Name = "leaderstats"
 	local coins = Instance.new("IntValue")
 	coins.Name = "Coins"
-	coins.Value = ParkMoney.START_COINS
+	coins.Value = data.coins
 	coins.Parent = stats
+	coins.Changed:Connect(function(value)
+		data.coins = value
+	end)
 	stats.Parent = player
+end
+
+local setupDone = {}
+
+-- Waits for the player's saved data, then shows their coins (skipped while everything is free).
+function ParkMoney.setup(player)
+	if setupDone[player] then
+		return
+	end
+	setupDone[player] = true
+	task.spawn(function()
+		local data = PlayerData.waitFor(player)
+		if not data or player:FindFirstChild("leaderstats") then
+			return
+		end
+		if player:GetAttribute("DataTemporary") then
+			ParkMoney.tell(player, "⚠️ Your progress could not be loaded, so nothing will be saved this visit.")
+		end
+		if ParkMoney.FREE then
+			return -- no coin counter on the leaderboard while everything is free
+		end
+		mirror(player, data)
+	end)
+end
+
+Players.PlayerAdded:Connect(ParkMoney.setup)
+for _, p in Players:GetPlayers() do
+	ParkMoney.setup(p)
+end
+Players.PlayerRemoving:Connect(function(player)
+	setupDone[player] = nil
+end)
+
+-- Saved coin balance (a number), or nil while the player's data is still loading.
+function ParkMoney.balance(player)
+	local data = PlayerData.get(player)
+	return data and data.coins
 end
 
 function ParkMoney.coins(player)
@@ -64,9 +107,19 @@ function ParkMoney.spend(player, price, whatFor)
 end
 
 function ParkMoney.give(player, amount)
+	if type(amount) ~= "number" or amount ~= amount or amount <= 0 or amount == math.huge then
+		return
+	end
+	amount = math.floor(amount)
 	local coins = ParkMoney.coins(player)
 	if coins then
-		coins.Value += amount
+		coins.Value += amount -- the mirror writes it to the saved balance
+		return
+	end
+	-- no leaderstats (free mode or still loading): still keep the reward in the saved balance
+	local data = PlayerData.get(player)
+	if data then
+		data.coins += amount
 	end
 end
 

@@ -6,3 +6,4 @@ backups/
 *.pdf
 __pycache__/
 *.pyc
+ServerPackages/
